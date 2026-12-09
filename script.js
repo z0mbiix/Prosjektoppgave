@@ -1,0 +1,791 @@
+// Region & Generation Configuration
+const regionConfigs = {
+    kanto: {
+        name: 'KANTO REGION',
+        genLabel: 'GENERATION I',
+        rangeText: 'POKÉDEX #001 - #151',
+        offset: 0,
+        limit: 151
+    },
+    johto: {
+        name: 'JOHTO REGION',
+        genLabel: 'GENERATION II',
+        rangeText: 'POKÉDEX #152 - #251',
+        offset: 151,
+        limit: 100
+    },
+    hoenn: {
+        name: 'HOENN REGION',
+        genLabel: 'GENERATION III',
+        rangeText: 'POKÉDEX #252 - #386',
+        offset: 251,
+        limit: 135
+    },
+    all: {
+        name: 'ALL REGIONS (KANTO • JOHTO • HOENN)',
+        genLabel: 'GENERATIONS I - III',
+        rangeText: 'POKÉDEX #001 - #386',
+        offset: 0,
+        limit: 386
+    }
+};
+
+// Application State
+let allPokemon = [];
+let currentRegionKey = 'kanto';
+let currentPokemonId = null;
+let currentPokemonName = '';
+let viewMode = '2d';
+let isShiny = false;
+
+// Moves Pagination & Cache
+let currentPokemonMoves = [];
+let currentMovesPage = 0;
+const MOVES_PER_PAGE = 4;
+const moveCache = {};
+
+// Actual visible bounding box of the POKÉMON sprite
+let spriteBounds = { minX: 0, maxX: 1, minY: 0, maxY: 1 };
+
+// 3D Rotation Variables
+let rotX = 0;
+let rotY = 0;
+let isDragging = false;
+let startX = 0;
+let startY = 0;
+let autoRotateInterval = null;
+
+// Element Colors
+const typeColors = {
+    normal: '#C6C6A7', fire: '#FF944D', water: '#6890F0', electric: '#F8D030',
+    grass: '#78C850', ice: '#98D8D8', fighting: '#E05A47', poison: '#C165C1',
+    ground: '#E0C068', flying: '#A890F0', psychic: '#F85888', bug: '#A8B820',
+    rock: '#D1C17D', ghost: '#9B7FC9', dragon: '#8A65FF', dark: '#A29288',
+    steel: '#B8B8D0', fairy: '#EE99AC'
+};
+
+// Element SVG Icons
+const typeIcons = {
+    normal: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg>',
+    fire: '<svg viewBox="0 0 24 24"><path d="M12 2c0 4-4 6-4 10a4 4 0 0 0 8 0c0-2-1-4-2-5 0 2-1 3-2 3s-1-2 0-8z"/></svg>',
+    water: '<svg viewBox="0 0 24 24"><path d="M12 2.5C12 2.5 5 10.5 5 15a7 7 0 0 0 14 0c0-4.5-7-12.5-7-12.5z"/></svg>',
+    electric: '<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 10-12h-7z"/></svg>',
+    grass: '<svg viewBox="0 0 24 24"><path d="M17 3C11 3 5 8 5 16c0 1.5.5 3 1 4 1-3 4-6 8-7-3 2-5 5-5 7 6 0 12-5 12-13 0-2-1-4-4-4z"/></svg>',
+    ice: '<svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1" stroke="#fff" stroke-width="2.5"/></svg>',
+    fighting: '<svg viewBox="0 0 24 24"><path d="M7 7h10v7a5 5 0 0 1-10 0V7z"/></svg>',
+    poison: '<svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="6"/><rect x="9" y="15" width="6" height="5" rx="1"/></svg>',
+    ground: '<svg viewBox="0 0 24 24"><path d="M2 19h20L15 7l-4 6-3-3z"/></svg>',
+    flying: '<svg viewBox="0 0 24 24"><path d="M21 5c-6 0-12 4-15 11 4-1 8-1 11 1 2-4 4-8 4-12z"/></svg>',
+    psychic: '<svg viewBox="0 0 24 24"><path d="M12 5C6.5 5 2 12 2 12s4.5 7 10 7 10-7 10-7-4.5-7-10-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8z"/></svg>',
+    bug: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="13" rx="5" ry="7"/><circle cx="12" cy="5" r="2.5"/></svg>',
+    rock: '<svg viewBox="0 0 24 24"><polygon points="12,3 20,9 18,19 6,19 4,9"/></svg>',
+    ghost: '<svg viewBox="0 0 24 24"><path d="M12 3a7 7 0 0 0-7 7v10l3.5-2.5L12 20l3.5-2.5L19 20V10a7 7 0 0 0-7-7z"/></svg>',
+    dragon: '<svg viewBox="0 0 24 24"><path d="M12 2L6 10l4 2-3 9 11-10-5-2z"/></svg>',
+    dark: '<svg viewBox="0 0 24 24"><path d="M15 3a9 9 0 1 0 6 15.7A7.5 7.5 0 0 1 15 3z"/></svg>',
+    steel: '<svg viewBox="0 0 24 24"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7"/></svg>',
+    fairy: '<svg viewBox="0 0 24 24"><polygon points="12,2 14.5,9 22,12 14.5,15 12,22 9.5,15 2,12 9.5,9"/></svg>'
+};
+
+// Quadruped / back-bearing POKÉMON for accurate body part hover
+const quadrupedBackList = [
+    'bulbasaur', 'ivysaur', 'venusaur', 'caterpie', 'weedle', 'rattata', 'raticate',
+    'ekans', 'sandshrew', 'nidoran-f', 'nidorina', 'nidoran-m', 'nidorino',
+    'vulpix', 'ninetales', 'paras', 'parasect', 'venonat', 'diglett', 'dugtrio',
+    'persian', 'growlithe', 'arcanine', 'ponyta', 'rapidash', 'slowpoke',
+    'seel', 'dewgong', 'shellder', 'onix', 'krabby', 'kingler', 'cubone',
+    'rhyhorn', 'tangela', 'kangaskhan', 'horsea', 'goldeen', 'seaking',
+    'tauros', 'lapras', 'eevee', 'vaporeon', 'jolteon', 'flareon',
+    'omanyte', 'omastar', 'kabuto', 'aerodactyl', 'snorlax', 'chikorita',
+    'bayleef', 'meganium', 'cyndaquil', 'quilava', 'sentret', 'houndour',
+    'houndoom', 'phanpy', 'donphan', 'stantler', 'raikou', 'entei', 'suicune',
+    'mudkip', 'poochyena', 'mightyena', 'zigzagoon', 'linoone', 'torkoal',
+    'electrike', 'manectric', 'numel', 'camerupt', 'absol', 'metagross'
+];
+
+// DOM Elements
+const gridEl = document.getElementById('pokemon-grid');
+const mainWrapper = document.getElementById('main-wrapper');
+const inspectorEl = document.getElementById('pokedex-inspector');
+const displayImg = document.getElementById('pokemon-display-img');
+const pixelCanvas = document.getElementById('pixel-reader-canvas');
+const pixelCtx = pixelCanvas.getContext('2d', { willReadFrequently: true });
+
+// Preserves capital É in Press Start 2P font
+function toPixelUpper(str) {
+    return str.replace(/é/g, 'É').toUpperCase();
+}
+
+// Load Pokémon by Region
+async function loadRegion(regionKey = 'kanto') {
+    currentRegionKey = regionKey;
+    const config = regionConfigs[regionKey];
+
+    // Update Banner above the grid
+    document.getElementById('region-title').textContent = config.name;
+    document.getElementById('region-meta').textContent = `${config.genLabel} • ${config.rangeText}`;
+
+    gridEl.innerHTML = '<div class="loading-text">LOADING POKÉDEX DATA...</div>';
+    try {
+        const res = await fetch(`https://pokeapi.co/api/v2/pokemon?offset=${config.offset}&limit=${config.limit}`);
+        const data = await res.json();
+        
+        allPokemon = data.results.map((p, index) => {
+            const pokedexId = config.offset + index + 1;
+            return {
+                id: pokedexId,
+                name: p.name,
+                pixelSprite: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${pokedexId}.png`
+            };
+        });
+
+        renderGrid(allPokemon);
+    } catch (err) {
+        gridEl.innerHTML = '<div class="loading-text">FAILED TO LOAD POKÉMON DATA.</div>';
+    }
+}
+
+// Render Pixel Sprite Grid
+function renderGrid(list) {
+    gridEl.innerHTML = '';
+    list.forEach(poke => {
+        const card = document.createElement('div');
+        card.className = 'poke-card';
+        if (poke.id === currentPokemonId) card.classList.add('selected');
+        card.dataset.id = poke.id;
+
+        card.innerHTML = `
+            <span class="poke-num">#${String(poke.id).padStart(3, '0')}</span>
+            <img src="${poke.pixelSprite}" alt="${toPixelUpper(poke.name)}" loading="lazy">
+            <span class="poke-name">${toPixelUpper(poke.name)}</span>
+        `;
+
+        card.addEventListener('click', () => selectPokemon(poke.id));
+        gridEl.appendChild(card);
+    });
+}
+
+// Select and Inspect a POKÉMON
+async function selectPokemon(id) {
+    if (id < 1 || id > 386) return;
+    currentPokemonId = id;
+
+    mainWrapper.classList.add('inspector-open');
+    inspectorEl.classList.remove('hidden');
+
+    document.querySelectorAll('.poke-card').forEach(c => {
+        c.classList.toggle('selected', Number(c.dataset.id) === id);
+    });
+
+    rotX = 0;
+    rotY = 0;
+    updateModelTransform();
+
+    const [pokeRes, speciesRes] = await Promise.all([
+        fetch(`https://pokeapi.co/api/v2/pokemon/${id}`),
+        fetch(`https://pokeapi.co/api/v2/pokemon-species/${id}`)
+    ]);
+    const pokeData = await pokeRes.json();
+    const speciesData = await speciesRes.json();
+    currentPokemonName = pokeData.name.toLowerCase();
+
+    // Set theme color to primary element
+    const primaryType = pokeData.types[0].type.name;
+    const primaryColor = typeColors[primaryType] || '#4ade80';
+    document.documentElement.style.setProperty('--poke-theme-color', primaryColor);
+
+    const evoRes = await fetch(speciesData.evolution_chain.url);
+    const evoData = await evoRes.json();
+    const evoStageText = getEvolutionStage(evoData.chain, pokeData.name);
+
+    updateDisplayImage(pokeData);
+    populateTabs(pokeData, speciesData, evoStageText, evoData.chain);
+}
+
+// Calculate Visible Sprite Bounding Box
+function calculateSpriteBounds(width, height) {
+    const imgData = pixelCtx.getImageData(0, 0, width, height).data;
+    let minX = width, maxX = 0, minY = height, maxY = 0;
+
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            const alpha = imgData[(y * width + x) * 4 + 3];
+            if (alpha > 40) {
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+            }
+        }
+    }
+
+    if (minX >= maxX || minY >= maxY) {
+        spriteBounds = { minX: 0, maxX: 1, minY: 0, maxY: 1 };
+    } else {
+        spriteBounds = {
+            minX: minX / width,
+            maxX: maxX / width,
+            minY: minY / height,
+            maxY: maxY / height
+        };
+    }
+}
+
+// Update 2D / 3D & Shiny Display Image
+function updateDisplayImage(pokeData) {
+    let imgUrl = '';
+
+    if (viewMode === '2d') {
+        imgUrl = isShiny 
+            ? pokeData.sprites.other['official-artwork'].front_shiny 
+            : pokeData.sprites.other['official-artwork'].front_default;
+        displayImg.classList.remove('mode-3d');
+        document.getElementById('drag-hint').classList.add('hidden');
+        stopAutoRotate();
+    } else {
+        imgUrl = isShiny 
+            ? pokeData.sprites.other['home'].front_shiny 
+            : pokeData.sprites.other['home'].front_default;
+        displayImg.classList.add('mode-3d');
+        document.getElementById('drag-hint').classList.remove('hidden');
+        startAutoRotate();
+    }
+
+    displayImg.src = imgUrl;
+
+    displayImg.onload = () => {
+        pixelCanvas.width = displayImg.naturalWidth;
+        pixelCanvas.height = displayImg.naturalHeight;
+        pixelCtx.clearRect(0, 0, pixelCanvas.width, pixelCanvas.height);
+        pixelCtx.drawImage(displayImg, 0, 0);
+        calculateSpriteBounds(pixelCanvas.width, pixelCanvas.height);
+    };
+}
+
+// Fetch Move Details
+async function getMoveDetails(moveEntry) {
+    const name = moveEntry.move.name;
+    const learnLevel = moveEntry.learnLevel;
+
+    if (moveCache[name]) {
+        return { ...moveCache[name], learnLevel };
+    }
+
+    const res = await fetch(moveEntry.move.url);
+    const data = await res.json();
+
+    const power = data.power ? `${data.power} DMG` : 'STATUS';
+    const pp = data.pp ? `${data.pp} PP` : '-';
+    const rawType = data.type.name;
+    const moveColor = typeColors[rawType] || '#FFFFFF';
+    const moveIcon = typeIcons[rawType] || typeIcons.normal;
+    const dmgClass = toPixelUpper(data.damage_class.name);
+
+    const effectEntry = data.effect_entries.find(e => e.language.name === 'en');
+    let effectText = effectEntry ? effectEntry.short_effect : 'NO SPECIAL EFFECT.';
+    effectText = effectText.replace(/\$effect_chance%/g, data.effect_chance ? `${data.effect_chance}%` : '');
+
+    const baseDetails = {
+        name: toPixelUpper(name.replace(/-/g, ' ')),
+        power,
+        pp,
+        rawType,
+        moveColor,
+        moveIcon,
+        dmgClass,
+        effect: toPixelUpper(effectText)
+    };
+
+    moveCache[name] = baseDetails;
+    return { ...baseDetails, learnLevel };
+}
+
+// Filter authentic level-up moves for this exact Pokémon stage
+function getAuthenticStageMoves(pokeMoves) {
+    const validMoves = [];
+
+    pokeMoves.forEach(m => {
+        const levelDetails = m.version_group_details.filter(
+            d => d.move_learn_method.name === 'level-up'
+        );
+
+        if (levelDetails.length > 0) {
+            const minLevel = Math.min(...levelDetails.map(d => d.level_learned_at));
+            validMoves.push({
+                move: m.move,
+                learnLevel: minLevel
+            });
+        }
+    });
+
+    if (validMoves.length === 0) {
+        return pokeMoves.slice(0, 12).map(m => ({ move: m.move, learnLevel: 1 }));
+    }
+
+    return validMoves.sort((a, b) => a.learnLevel - b.learnLevel);
+}
+
+// Render Moves Page
+function renderMovesPage() {
+    const movesList = document.getElementById('moves-list');
+    const pageIndicator = document.getElementById('moves-page-indicator');
+    const prevBtn = document.getElementById('prev-moves-btn');
+    const nextBtn = document.getElementById('next-moves-btn');
+
+    const totalPages = Math.max(1, Math.ceil(currentPokemonMoves.length / MOVES_PER_PAGE));
+    if (currentMovesPage >= totalPages) currentMovesPage = totalPages - 1;
+    if (currentMovesPage < 0) currentMovesPage = 0;
+
+    const start = currentMovesPage * MOVES_PER_PAGE;
+    const pageItems = currentPokemonMoves.slice(start, start + MOVES_PER_PAGE);
+
+    movesList.innerHTML = pageItems.map(m => `
+        <li style="color: ${m.moveColor}">
+            <div class="move-top-row">
+                <div class="move-name-group">
+                    <span class="move-type-icon" style="background: ${m.moveColor}">${m.moveIcon}</span>
+                    <span class="move-title">${m.name}</span>
+                </div>
+                <span class="move-stats-tags">LV.${m.learnLevel} • ${m.power} • ${m.pp}</span>
+            </div>
+            <div class="move-effect-desc">[${m.dmgClass}] ${m.effect}</div>
+        </li>
+    `).join('');
+
+    pageIndicator.textContent = `${currentMovesPage + 1} / ${totalPages}`;
+    prevBtn.disabled = currentMovesPage === 0;
+    nextBtn.disabled = currentMovesPage >= totalPages - 1;
+}
+
+// Parse Evolution Requirement (Level, Friendship, Evolution Stone with Icon, Trade, etc.)
+function formatEvolutionRequirement(detailsArray) {
+    if (!detailsArray || detailsArray.length === 0) {
+        return { text: 'LEVEL UP', itemSprite: null };
+    }
+
+    // For branching evolutions like Eevee, summarize or pick primary condition
+    if (detailsArray.length > 1) {
+        return { text: 'VARIOUS STONES / FRIENDSHIP', itemSprite: null };
+    }
+
+    const d = detailsArray[0];
+    const trigger = d.trigger ? d.trigger.name : '';
+
+    if (d.item) {
+        const itemName = d.item.name;
+        return {
+            text: toPixelUpper(itemName.replace(/-/g, ' ')),
+            itemSprite: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/${itemName}.png`
+        };
+    }
+
+    if (d.min_happiness) {
+        return { text: `FRIENDSHIP (${d.min_happiness}+)`, itemSprite: null };
+    }
+
+    if (d.min_level) {
+        return { text: `LV. ${d.min_level}`, itemSprite: null };
+    }
+
+    if (trigger === 'trade') {
+        if (d.held_item) {
+            const itemName = d.held_item.name;
+            return {
+                text: `TRADE + ${toPixelUpper(itemName.replace(/-/g, ' '))}`,
+                itemSprite: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/${itemName}.png`
+            };
+        }
+        return { text: 'TRADE', itemSprite: null };
+    }
+
+    return { text: toPixelUpper(trigger.replace(/-/g, ' ') || 'EVOLVE'), itemSprite: null };
+}
+
+// Extract ID from PokeAPI Species URL
+function extractIdFromUrl(url) {
+    const parts = url.split('/').filter(Boolean);
+    return Number(parts[parts.length - 1]);
+}
+
+// Build Visual Evolution Timeline in Tab 4
+function renderEvolutionTimeline(chain, activeName) {
+    const timelineEl = document.getElementById('evo-timeline');
+    const nodes = [];
+    let current = chain;
+
+    while (current) {
+        const speciesName = current.species.name;
+        const speciesId = extractIdFromUrl(current.species.url);
+        const req = nodes.length > 0 ? formatEvolutionRequirement(current.evolution_details) : null;
+
+        nodes.push({
+            id: speciesId,
+            name: speciesName,
+            sprite: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${speciesId}.png`,
+            req
+        });
+
+        // Handle branching evolutions (e.g. Eevee, Oddish, Poliwag)
+        if (current.evolves_to.length > 1 && current.species.name === activeName) {
+            // Show all branches from active Pokémon
+            let html = `
+                <div class="evo-stage-node current-stage" onclick="selectPokemon(${speciesId})">
+                    <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${speciesId}.png" alt="${speciesName}">
+                    <span class="evo-stage-name">${toPixelUpper(speciesName)}</span>
+                </div>
+            `;
+            const branches = current.evolves_to.slice(0, 3);
+            html += `<div style="display:flex; flex-direction:column; gap:6px;">`;
+            branches.forEach(branch => {
+                const bId = extractIdFromUrl(branch.species.url);
+                const bReq = formatEvolutionRequirement(branch.evolution_details);
+                html += `
+                    <div style="display:flex; align-items:center; gap:6px;">
+                        <div class="evo-connector">
+                            <span class="evo-arrow-icon">➔</span>
+                            <div class="evo-req-badge">
+                                ${bReq.itemSprite ? `<img class="evo-stone-icon" src="${bReq.itemSprite}" alt="${bReq.text}">` : ''}
+                                <span>${bReq.text}</span>
+                            </div>
+                        </div>
+                        <div class="evo-stage-node" onclick="selectPokemon(${bId})">
+                            <img style="width:42px;height:42px" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${bId}.png" alt="${branch.species.name}">
+                            <span class="evo-stage-name">${toPixelUpper(branch.species.name)}</span>
+                        </div>
+                    </div>
+                `;
+            });
+            html += `</div>`;
+            timelineEl.innerHTML = html;
+            return;
+        }
+
+        // Follow branch matching activeName if possible, otherwise first branch
+        const matchingBranch = current.evolves_to.find(e => e.species.name === activeName);
+        current = matchingBranch || current.evolves_to[0];
+    }
+
+    if (nodes.length === 1) {
+        timelineEl.innerHTML = `
+            <div class="evo-stage-node current-stage">
+                <img src="${nodes[0].sprite}" alt="${nodes[0].name}">
+                <span class="evo-stage-name">${toPixelUpper(nodes[0].name)} (NO EVOLUTION)</span>
+            </div>
+        `;
+        return;
+    }
+
+    timelineEl.innerHTML = nodes.map((node, index) => {
+        const isCurrent = node.name === activeName;
+        const connectorHtml = index > 0 ? `
+            <div class="evo-connector">
+                <span class="evo-arrow-icon">➔</span>
+                <div class="evo-req-badge">
+                    ${node.req.itemSprite ? `<img class="evo-stone-icon" src="${node.req.itemSprite}" alt="${node.req.text}">` : ''}
+                    <span>${node.req.text}</span>
+                </div>
+            </div>
+        ` : '';
+
+        return `
+            ${connectorHtml}
+            <div class="evo-stage-node ${isCurrent ? 'current-stage' : ''}" onclick="selectPokemon(${node.id})">
+                <img src="${node.sprite}" alt="${node.name}">
+                <span class="evo-stage-name">${toPixelUpper(node.name)}</span>
+            </div>
+        `;
+    }).join('');
+}
+
+// Populate All 4 Tabs in English
+async function populateTabs(poke, species, evoStageText, evoChain) {
+    // Tab 1: Info
+    document.getElementById('info-name').textContent = `#${String(poke.id).padStart(3, '0')} ${toPixelUpper(poke.name)}`;
+    
+    const typesEl = document.getElementById('info-types');
+    typesEl.innerHTML = poke.types.map(t => {
+        const engType = t.type.name;
+        return `<span class="type-badge" style="background:${typeColors[engType] || '#555'}">${toPixelUpper(engType)}</span>`;
+    }).join('');
+
+    const genusObj = species.genera.find(g => g.language.name === 'en');
+    const rawGenus = genusObj ? genusObj.genus : 'UNKNOWN POKÉMON';
+    document.getElementById('info-genus').textContent = toPixelUpper(rawGenus);
+
+    const avgHeight = poke.height / 10;
+    const avgWeight = poke.weight / 10;
+    document.getElementById('info-height').textContent = `${(avgHeight * 0.85).toFixed(2)}M - ${(avgHeight * 1.15).toFixed(2)}M`;
+    document.getElementById('info-weight').textContent = `${(avgWeight * 0.85).toFixed(1)}KG - ${(avgWeight * 1.15).toFixed(1)}KG`;
+    document.getElementById('info-evo').textContent = evoStageText;
+
+    const abilitiesText = poke.abilities
+        .map(a => toPixelUpper(a.ability.name.replace(/-/g, ' ')))
+        .join(' • ');
+    document.getElementById('info-abilities').textContent = abilitiesText;
+
+    const rawHabitat = species.habitat ? species.habitat.name.replace(/-/g, ' ') : 'UNKNOWN';
+    document.getElementById('info-habitat').textContent = toPixelUpper(rawHabitat);
+    document.getElementById('info-capture').textContent = `${species.capture_rate} / 255`;
+
+    
+
+    // Tab 2: Stats & IVs
+    const statsContainer = document.getElementById('stats-container');
+    let totalStats = 0;
+    statsContainer.innerHTML = poke.stats.map(s => {
+        const base = s.base_stat;
+        totalStats += base;
+        const avgIV = 15;
+        const percent = Math.min(100, (base / 180) * 100);
+        return `
+            <div class="stat-row">
+                <span class="stat-name">${toPixelUpper(s.stat.name.replace('special-', 'SP.'))}</span>
+                <div class="stat-bar-bg">
+                    <div class="stat-bar-fill" style="width: ${percent}%"></div>
+                </div>
+                <span class="stat-val">${base} (IV ~${avgIV})</span>
+            </div>
+        `;
+    }).join('');
+    document.getElementById('stats-total').textContent = `TOTAL: ${totalStats}`;
+
+    // Tab 4: Pokédex Description (no underline) + Evolution Timeline
+    const englishEntries = species.flavor_text_entries
+        .filter(entry => entry.language.name === 'en')
+        .map(entry => entry.flavor_text.replace(/[\n\f\r]/g, ' ').replace(/\s+/g, ' ').trim());
+    
+    const uniqueEntries = [...new Set(englishEntries)];
+    const combinedDexText = uniqueEntries.length > 1
+        ? `${uniqueEntries[0]} ${uniqueEntries[1]}`
+        : (uniqueEntries[0] || 'NO POKÉDEX DATA AVAILABLE.');
+
+    document.getElementById('dex-description').textContent = toPixelUpper(combinedDexText);
+    renderEvolutionTimeline(evoChain, poke.name);
+
+    // Tab 3: Authentic Stage Moves, Sorted by Element
+    const movesList = document.getElementById('moves-list');
+    movesList.innerHTML = '<li class="move-effect-desc" style="color:#fff">LOADING STAGE MOVES...</li>';
+    currentMovesPage = 0;
+
+    const stageMoves = getAuthenticStageMoves(poke.moves);
+    const detailedMoves = await Promise.all(stageMoves.map(m => getMoveDetails(m)));
+
+    detailedMoves.sort((a, b) => {
+        if (a.rawType !== b.rawType) {
+            return a.rawType.localeCompare(b.rawType);
+        }
+        return a.learnLevel - b.learnLevel;
+    });
+
+    currentPokemonMoves = detailedMoves;
+    renderMovesPage();
+}
+
+// Get Evolution Stage Text
+function getEvolutionStage(chain, targetName) {
+    let stages = [];
+    let current = chain;
+
+    while (current) {
+        stages.push(current.species.name);
+        const match = current.evolves_to.find(e => e.species.name === targetName);
+        current = match || current.evolves_to[0];
+    }
+
+    if (stages.length === 1) return 'SINGLE-EVO';
+    const currentStage = stages.indexOf(targetName) + 1;
+    return `STAGE ${currentStage > 0 ? currentStage : 1} OF ${stages.length}`;
+}
+
+// --- 3D ROTATION ---
+function startAutoRotate() {
+    stopAutoRotate();
+    autoRotateInterval = setInterval(() => {
+        if (!isDragging && viewMode === '3d') {
+            rotY = (rotY + 1) % 360;
+            updateModelTransform();
+        }
+    }, 30);
+}
+
+function stopAutoRotate() {
+    clearInterval(autoRotateInterval);
+    rotX = 0;
+    rotY = 0;
+    updateModelTransform();
+}
+
+function updateModelTransform() {
+    if (viewMode === '3d') {
+        displayImg.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+    } else {
+        displayImg.style.transform = 'none';
+    }
+}
+
+displayImg.addEventListener('mousedown', (e) => {
+    if (viewMode !== '3d') return;
+    isDragging = true;
+    startX = e.clientX;
+    startY = e.clientY;
+});
+
+window.addEventListener('mousemove', (e) => {
+    if (!isDragging || viewMode !== '3d') return;
+    const deltaX = e.clientX - startX;
+    const deltaY = e.clientY - startY;
+    rotY += deltaX * 0.8;
+    rotX = Math.max(-60, Math.min(60, rotX - deltaY * 0.8));
+    startX = e.clientX;
+    startY = e.clientY;
+    updateModelTransform();
+});
+
+window.addEventListener('mouseup', () => {
+    isDragging = false;
+});
+
+// --- ACCURATE HEX COLOR & BODY PART ON HOVER ---
+const tooltip = document.getElementById('color-tooltip');
+const tooltipSwatch = document.getElementById('tooltip-swatch');
+const tooltipPart = document.getElementById('tooltip-part');
+const tooltipHex = document.getElementById('tooltip-hex');
+
+displayImg.addEventListener('mousemove', (e) => {
+    const rect = displayImg.getBoundingClientRect();
+    const relX = (e.clientX - rect.left) / rect.width;
+    const relY = (e.clientY - rect.top) / rect.height;
+
+    const canvasX = Math.floor(relX * pixelCanvas.width);
+    const canvasY = Math.floor(relY * pixelCanvas.height);
+
+    const pixel = pixelCtx.getImageData(canvasX, canvasY, 1, 1).data;
+    const alpha = pixel[3];
+
+    if (alpha > 50) {
+        const hex = `#${((1 << 24) + (pixel[0] << 16) + (pixel[1] << 8) + pixel[2]).toString(16).slice(1).toUpperCase()}`;
+        
+        const normX = Math.max(0, Math.min(1, (relX - spriteBounds.minX) / (spriteBounds.maxX - spriteBounds.minX)));
+        const normY = Math.max(0, Math.min(1, (relY - spriteBounds.minY) / (spriteBounds.maxY - spriteBounds.minY)));
+
+        const isQuadruped = quadrupedBackList.includes(currentPokemonName);
+        let bodyPart = 'TORSO / BODY';
+
+        if (isQuadruped) {
+            if (normY < 0.48 && normX > 0.42) {
+                bodyPart = 'BACK / SHELL / BULB';
+            } else if (normY < 0.58 && normX <= 0.45) {
+                bodyPart = 'HEAD / FACE / EARS';
+            } else if (normY >= 0.72) {
+                bodyPart = 'LEGS / PAWS';
+            } else if (normX > 0.80) {
+                bodyPart = 'REAR / TAIL';
+            } else {
+                bodyPart = 'CHEST / TORSO';
+            }
+        } else {
+            if (normY < 0.30) {
+                bodyPart = 'HEAD / EARS';
+            } else if (normY >= 0.75) {
+                bodyPart = 'LEGS / FEET';
+            } else if (normX < 0.24) {
+                bodyPart = 'RIGHT ARM / WING';
+            } else if (normX > 0.76) {
+                bodyPart = 'LEFT ARM / TAIL';
+            } else {
+                bodyPart = 'CHEST / TORSO';
+            }
+        }
+
+        tooltipSwatch.style.backgroundColor = hex;
+        tooltipPart.textContent = bodyPart;
+        tooltipHex.textContent = hex;
+
+        tooltip.style.left = `${e.clientX + 15}px`;
+        tooltip.style.top = `${e.clientY + 15}px`;
+        tooltip.classList.remove('hidden');
+    } else {
+        tooltip.classList.add('hidden');
+    }
+});
+
+displayImg.addEventListener('mouseleave', () => {
+    tooltip.classList.add('hidden');
+});
+
+// --- BUTTONS & NAVIGATION ---
+document.getElementById('btn-2d').addEventListener('click', () => {
+    viewMode = '2d';
+    document.getElementById('btn-2d').classList.add('active');
+    document.getElementById('btn-3d').classList.remove('active');
+    selectPokemon(currentPokemonId);
+});
+
+document.getElementById('btn-3d').addEventListener('click', () => {
+    viewMode = '3d';
+    document.getElementById('btn-3d').classList.add('active');
+    document.getElementById('btn-2d').classList.remove('active');
+    selectPokemon(currentPokemonId);
+});
+
+document.getElementById('btn-shiny').addEventListener('click', (e) => {
+    isShiny = !isShiny;
+    e.currentTarget.classList.toggle('active', isShiny);
+    selectPokemon(currentPokemonId);
+});
+
+// Moves Pagination Buttons
+document.getElementById('prev-moves-btn').addEventListener('click', () => {
+    currentMovesPage--;
+    renderMovesPage();
+});
+
+document.getElementById('next-moves-btn').addEventListener('click', () => {
+    currentMovesPage++;
+    renderMovesPage();
+});
+
+// Pokémon Prev/Next Arrows & Keyboard
+document.getElementById('prev-pokemon').addEventListener('click', () => selectPokemon(currentPokemonId - 1));
+document.getElementById('next-pokemon').addEventListener('click', () => selectPokemon(currentPokemonId + 1));
+
+document.addEventListener('keydown', (e) => {
+    if (!currentPokemonId) return;
+    if (e.key === 'ArrowLeft') selectPokemon(currentPokemonId - 1);
+    if (e.key === 'ArrowRight') selectPokemon(currentPokemonId + 1);
+    if (e.key === 'Escape') closeInspector();
+});
+
+function closeInspector() {
+    currentPokemonId = null;
+    mainWrapper.classList.remove('inspector-open');
+    inspectorEl.classList.add('hidden');
+    stopAutoRotate();
+    document.querySelectorAll('.poke-card').forEach(c => c.classList.remove('selected'));
+}
+
+document.getElementById('close-btn').addEventListener('click', closeInspector);
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+
+        btn.classList.add('active');
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+    });
+});
+
+document.getElementById('search-input').addEventListener('input', (e) => {
+    const term = e.target.value.toLowerCase();
+    const filtered = allPokemon.filter(p => 
+        p.name.includes(term) || String(p.id).includes(term)
+    );
+    renderGrid(filtered);
+});
+
+document.getElementById('gen-select').addEventListener('change', (e) => {
+    loadRegion(e.target.value);
+});
+
+// Initialize with Kanto Region
+loadRegion('kanto');
