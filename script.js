@@ -854,6 +854,7 @@ function initThemeButtons() {
 }
 
 function applyTheme(themeKey) {
+    localStorage.setItem('pokedex_theme', themeKey);
     activeTheme = themeKey;
     const root = document.documentElement;
     const labelEl = document.getElementById('active-theme-label');
@@ -1249,5 +1250,7 @@ document.getElementById('btn-add-party').addEventListener('click', addCurrentPok
 // Initialize party count badge on load
 saveParty();
 // Initialize
+const savedTheme = localStorage.getItem('pokedex_theme') || 'default';
+applyTheme(savedTheme);
 initThemeButtons();
 loadRegion('kanto');

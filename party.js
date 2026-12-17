@@ -458,7 +458,7 @@ function renderParty() {
                     <div class="slot-identity">
                         <img src="${m.sprite}" alt="${m.name}">
                         <div>
-                            <div class="slot-name">#${String(m.id).padStart(3, '0')} ${toPixelUpper(m.name)}</div>
+                            <div class="slot-name" style="color:${typeColors[m.types[0]] || '#fff'}">#${String(m.id).padStart(3, '0')} ${toPixelUpper(m.name)}</div>
                             <div class="coverage-badges">${m.types.map(t => `<span class="mini-type-badge" style="background:${typeColors[t] || '#555'}">${toPixelUpper(t)}</span>`).join('')}</div>
                         </div>
                     </div>
@@ -520,6 +520,39 @@ window.addEventListener('storage', (e) => {
         renderParty();
     }
 });
+function applySavedTheme() {
+    const themeKey = (localStorage.getItem('pokedex_theme') || 'default').toLowerCase();
+    const root = document.documentElement;
 
+    if (themeKey === 'default') {
+        root.style.setProperty('--poke-theme-color', '#4ade80');
+        root.style.setProperty('--main-bg-image', "url('bakgrunn.jpg')");
+        root.style.setProperty('--main-bg-overlay', 'rgba(15, 23, 42, 0.78)');
+        root.style.setProperty('--frame-bg-image', "url('ramme-bakgrunn.jpg')");
+        root.style.setProperty('--frame-tint', 'rgba(220, 10, 45, 0.82)');
+        root.style.setProperty('--frame-border', '#8b0016');
+    } 
+    else {
+        const color = typeColors[themeKey] || '#4ade80';
+        const hex = color.replace('#', '');
+        const r = parseInt(hex.substring(0, 2), 16);
+        const g = parseInt(hex.substring(2, 4), 16);
+        const b = parseInt(hex.substring(4, 6), 16);
+
+        root.style.setProperty('--poke-theme-color', color);
+        root.style.setProperty('--main-bg-image', `url('Pictures/background_${themeKey}.jpg')`);
+        root.style.setProperty('--main-bg-overlay', `rgba(${r}, ${g}, ${b}, 0.42)`); // Colored tint over background
+        root.style.setProperty('--frame-bg-image', `url('Pictures/banner_${themeKey}.jpg')`);
+        root.style.setProperty('--frame-tint', `rgba(${r}, ${g}, ${b}, 0.55)`);
+        root.style.setProperty('--frame-border', color);
+    }
+}
+
+// Keep theme synced across tabs
+window.addEventListener('storage', (e) => {
+    if (e.key === 'pokedex_theme') applySavedTheme();
+});
+
+applySavedTheme();
 renderParty();
 loadAllPokemon();

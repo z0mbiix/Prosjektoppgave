@@ -15,7 +15,7 @@
 }
 
 .browser-sidebar {
-    background: rgba(15, 23, 42, 0.9);
+    background: rgba(15, 23, 42, 0.78);
     border: 3px solid #334155;
     border-radius: 15px;
     padding: 14px;
@@ -356,4 +356,37 @@
 
 .hidden {
     display: none !important;
+}
+
+/* Force theme background, frame image, and colored tint on Party Builder */
+body {
+    background-image:
+        linear-gradient(var(--main-bg-overlay), var(--main-bg-overlay)),
+        var(--main-bg-image) !important;
+    background-size: cover !important;
+    background-position: center !important;
+    background-attachment: fixed !important;
+}
+
+.navbar,
+.site-footer,
+.side-border {
+    background-image:
+        linear-gradient(var(--frame-tint), var(--frame-tint)),
+        var(--frame-bg-image) !important;
+    background-size: cover !important;
+    background-position: center !important;
+    border-color: var(--frame-border) !important;
+}
+
+.page-frame,
+.main-wrapper,
+.party-panel {
+    background: transparent !important;
+}
+
+.browser-sidebar,
+.party-slot,
+.summary-card {
+    background: rgba(15, 23, 42, 0.72) !important; /* Semi-transparent so the tint peeks through */
 }
