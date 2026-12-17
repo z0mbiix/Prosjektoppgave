@@ -21,163 +21,216 @@
                 <option value="kanto">KANTO</option>
                 <option value="johto">JOHTO</option>
                 <option value="hoenn">HOENN</option>
-                <option value="all">ALL REGIONS (1-3)</option>
+                <option value="sinnoh">SINNOH</option>
+                <option value="unova">UNOVA</option>
+                <option value="kalos">KALOS</option>
+                <option value="alola">ALOLA</option>
+                <option value="galar">GALAR</option>
+                <option value="hisui">HISUI</option>
+                <option value="paldea">PALDEA</option>
+                <option value="all">ALL REGIONS (1-9)</option>
             </select>
+            <button id="settings-btn" class="settings-nav-btn" title="Settings">⚙ SETTINGS</button>
         </div>
     </header>
 
-    <!-- Main Area: Split-screen when a POKÉMON is selected -->
-    <main class="main-wrapper" id="main-wrapper">
-        
-        <!-- Left Side: Region Header + Pixel Sprite Grid -->
-        <section class="grid-section" id="grid-section">
-            <div class="region-banner" id="region-banner">
-                <h2 id="region-title">KANTO REGION</h2>
-                <span id="region-meta">GENERATION I • POKÉDEX #001 - #151</span>
-            </div>
+    <!-- Main Page Frame with Connected Side Borders -->
+    <div class="page-frame">
+        <div class="side-border left-border"></div>
 
-            <div class="pokemon-grid" id="pokemon-grid">
-                <div class="loading-text">LOADING POKÉDEX DATA...</div>
-            </div>
-        </section>
-
-        <!-- Right Side: Pokédex Inspector -->
-        <aside class="pokedex-inspector hidden" id="pokedex-inspector">
+        <!-- Main Area: Split-screen when a POKÉMON is selected -->
+        <main class="main-wrapper" id="main-wrapper">
             
-            <button class="close-btn" id="close-btn" title="Close (Esc)">✕</button>
+            <!-- Left Side: Region Header + Pixel Sprite Grid -->
+            <section class="grid-section" id="grid-section">
+                <div class="region-banner" id="region-banner">
+                    <h2 id="region-title">KANTO REGION</h2>
+                    <span id="region-meta">GENERATION I • POKÉDEX #001 - #151</span>
+                </div>
 
-            <!-- Top Section: 2D / 3D Display & Controls -->
-            <div class="pokedex-screen-container">
+                <div class="pokemon-grid" id="pokemon-grid">
+                    <div class="loading-text">LOADING POKÉDEX DATA...</div>
+                </div>
+            </section>
+
+            <!-- Right Side: Pokédex Inspector -->
+            <aside class="pokedex-inspector hidden" id="pokedex-inspector">
                 
-                <div class="screen-top-controls">
-                    <div class="view-toggle">
-                        <button class="toggle-btn active" id="btn-2d">2D</button>
-                        <button class="toggle-btn" id="btn-3d">3D</button>
-                    </div>
-                    <button class="shiny-btn" id="btn-shiny" title="Toggle Shiny">✨</button>
-                </div>
+                <button class="close-btn" id="close-btn" title="Close (Esc)">✕</button>
 
-                <!-- LCD Screen -->
-                <div class="pokedex-screen" id="pokedex-screen">
-                    <button class="nav-arrow left-arrow" id="prev-pokemon" title="Previous (Left Arrow)">◀</button>
+                <!-- Top Section: 2D / 3D Display & Controls -->
+                <div class="pokedex-screen-container">
                     
-                    <div class="model-viewport" id="model-viewport">
-                        <img id="pokemon-display-img" src="" alt="POKÉMON" crossorigin="anonymous">
-                        <div class="drag-hint hidden" id="drag-hint">DRAG TO ROTATE • HOVER FOR HEX COLOR</div>
+                    <div class="screen-top-controls">
+                        <div class="view-toggle">
+                            <button class="toggle-btn active" id="btn-2d">2D</button>
+                            <button class="toggle-btn" id="btn-3d">3D</button>
+                        </div>
+                        <button class="shiny-btn" id="btn-shiny" title="Toggle Shiny">✨</button>
                     </div>
 
-                    <button class="nav-arrow right-arrow" id="next-pokemon" title="Next (Right Arrow)">▶</button>
-
-                    <!-- Hover Tooltip for Hex Color & Body Part -->
-                    <div class="color-tooltip hidden" id="color-tooltip">
-                        <span class="color-swatch" id="tooltip-swatch"></span>
-                        <div class="tooltip-info">
-                            <strong id="tooltip-part">BODY PART</strong>
-                            <span id="tooltip-hex">#FFFFFF</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Bottom Section: Pokédex Information Display with Tabs -->
-            <div class="pokedex-data-container">
-                
-                <!-- Tabs -->
-                <div class="pokedex-tabs">
-                    <button class="tab-btn active" data-tab="info">INFO</button>
-                    <button class="tab-btn" data-tab="stats">STATS & IV</button>
-                    <button class="tab-btn" data-tab="moves">MOVES</button>
-                    <button class="tab-btn" data-tab="dex">POKÉDEX</button>
-                </div>
-
-                <!-- Tab Content -->
-                <div class="tab-content-wrapper">
-                    
-                    <!-- Tab 1: Info -->
-                    <div class="tab-pane active" id="tab-info">
-                        <div class="poke-header-info">
-                            <h2 id="info-name">#001 BULBASAUR</h2>
-                            <div class="type-badges" id="info-types"></div>
-                        </div>
-
-                        <div class="info-flow">
-                            <div class="info-row-split">
-                                <div class="info-item">
-                                    <span class="label">SPECIES / CATEGORY</span>
-                                    <span class="value highlight-theme" id="info-genus">SEED POKÉMON</span>
-                                </div>
-                                <div class="info-item">
-                                    <span class="label">EVOLUTION STAGE</span>
-                                    <span class="value" id="info-evo">STAGE 1 OF 3</span>
-                                </div>
-                            </div>
-
-                            <div class="info-row-split">
-                                <div class="info-item">
-                                    <span class="label">HEIGHT RANGE</span>
-                                    <span class="value" id="info-height">0.60M - 0.80M</span>
-                                </div>
-                                <div class="info-item">
-                                    <span class="label">WEIGHT RANGE</span>
-                                    <span class="value" id="info-weight">5.8KG - 8.0KG</span>
-                                </div>
-                            </div>
-
-                            <div class="info-item">
-                                <span class="label">ABILITIES & TRAITS</span>
-                                <span class="value" id="info-abilities">OVERGROW • CHLOROPHYLL</span>
-                            </div>
-                            <div class="info-row-split">
-                                <div class="info-item">
-                                    <span class="label">NATURAL HABITAT</span>
-                                    <span class="value" id="info-habitat">GRASSLAND</span>
-                                </div>
-                                <div class="info-item">
-                                    <span class="label">CAPTURE RATE</span>
-                                    <span class="value" id="info-capture">45 / 255</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Tab 2: Average Stats & IVs -->
-                    <div class="tab-pane" id="tab-stats">
-                        <div class="stats-header">
-                            <h3>BASE STATS & AVG IV</h3>
-                            <span class="total-badge" id="stats-total">TOTAL: 318</span>
-                        </div>
-                        <div id="stats-container" class="stats-list"></div>
-                    </div>
-
-                    <!-- Tab 3: Moves / Attacks -->
-                    <div class="tab-pane" id="tab-moves">
-                        <div class="moves-header">
-                            <h3>LEVEL-UP MOVES</h3>
-                            <div class="moves-pagination">
-                                <button class="move-page-btn" id="prev-moves-btn" title="Previous Moves">◀</button>
-                                <span id="moves-page-indicator">1 / 1</span>
-                                <button class="move-page-btn" id="next-moves-btn" title="Next Moves">▶</button>
-                            </div>
-                        </div>
-                        <ul id="moves-list" class="moves-list"></ul>
-                    </div>
-
-                    <!-- Tab 4: Pokédex Entry + Evolution Timeline -->
-                    <div class="tab-pane" id="tab-dex">
-                        <h3>POKÉDEX ENTRY</h3>
-                        <p id="dex-description" class="dex-text"></p>
+                    <!-- LCD Screen -->
+                    <div class="pokedex-screen" id="pokedex-screen">
+                        <button class="nav-arrow left-arrow" id="prev-pokemon" title="Previous (Left Arrow)">◀</button>
                         
-                        <div class="evo-timeline-section">
-                            <span class="label">EVOLUTION TIMELINE</span>
-                            <div class="evo-timeline" id="evo-timeline"></div>
+                        <div class="model-viewport" id="model-viewport">
+                            <img id="pokemon-display-img" src="" alt="POKÉMON" crossorigin="anonymous">
+                            <div class="drag-hint hidden" id="drag-hint">DRAG TO ROTATE • HOVER FOR HEX COLOR</div>
+                        </div>
+
+                        <button class="nav-arrow right-arrow" id="next-pokemon" title="Next (Right Arrow)">▶</button>
+
+                        <!-- Hover Tooltip for Hex Color & Body Part -->
+                        <div class="color-tooltip hidden" id="color-tooltip">
+                            <span class="color-swatch" id="tooltip-swatch"></span>
+                            <div class="tooltip-info">
+                                <strong id="tooltip-part">BODY PART</strong>
+                                <span id="tooltip-hex">#FFFFFF</span>
+                            </div>
                         </div>
                     </div>
-
                 </div>
-            </div>
-        </aside>
 
-    </main>
+                <!-- Bottom Section: Pokédex Information Display with Tabs -->
+                <div class="pokedex-data-container">
+                    
+                    <!-- Tabs -->
+                    <div class="pokedex-tabs">
+                        <button class="tab-btn active" data-tab="info">INFO</button>
+                        <button class="tab-btn" data-tab="stats">STATS & IV</button>
+                        <button class="tab-btn" data-tab="moves">MOVES</button>
+                        <button class="tab-btn" data-tab="dex">POKÉDEX</button>
+                    </div>
+
+                    <!-- Tab Content -->
+                    <div class="tab-content-wrapper">
+                        
+                        <!-- Tab 1: Info -->
+                        <div class="tab-pane active" id="tab-info">
+                            <div class="poke-header-info">
+                                <h2 id="info-name">#001 BULBASAUR</h2>
+                                <div class="type-badges" id="info-types"></div>
+                            </div>
+
+                            <div class="info-flow">
+                                <div class="info-row-split">
+                                    <div class="info-item">
+                                        <span class="label">SPECIES / CATEGORY</span>
+                                        <span class="value highlight-theme" id="info-genus">SEED POKÉMON</span>
+                                    </div>
+                                    <div class="info-item">
+                                        <span class="label">EVOLUTION STAGE</span>
+                                        <span class="value" id="info-evo">STAGE 1 OF 3</span>
+                                    </div>
+                                </div>
+
+                                <div class="info-row-split">
+                                    <div class="info-item">
+                                        <span class="label">HEIGHT RANGE</span>
+                                        <span class="value" id="info-height">0.60M - 0.80M</span>
+                                    </div>
+                                    <div class="info-item">
+                                        <span class="label">WEIGHT RANGE</span>
+                                        <span class="value" id="info-weight">5.8KG - 8.0KG</span>
+                                    </div>
+                                </div>
+
+                                <div class="info-item">
+                                    <span class="label">ABILITIES & TRAITS</span>
+                                    <span class="value" id="info-abilities">OVERGROW • CHLOROPHYLL</span>
+                                </div>
+
+                                <div class="info-row-split">
+                                    <div class="info-item">
+                                        <span class="label">NATURAL HABITAT</span>
+                                        <span class="value" id="info-habitat">GRASSLAND</span>
+                                    </div>
+                                    <div class="info-item">
+                                        <span class="label">CAPTURE RATE</span>
+                                        <span class="value" id="info-capture">45 / 255</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tab 2: Average Stats & IVs -->
+                        <div class="tab-pane" id="tab-stats">
+                            <div class="stats-header">
+                                <h3>BASE STATS & AVG IV</h3>
+                                <span class="total-badge" id="stats-total">TOTAL: 318</span>
+                            </div>
+                            <div id="stats-container" class="stats-list"></div>
+                        </div>
+
+                        <!-- Tab 3: Moves / Attacks -->
+                        <div class="tab-pane" id="tab-moves">
+                            <div class="moves-header">
+                                <h3>LEVEL-UP MOVES</h3>
+                                <div class="moves-pagination">
+                                    <button class="move-page-btn" id="prev-moves-btn" title="Previous Moves">◀</button>
+                                    <span id="moves-page-indicator">1 / 1</span>
+                                    <button class="move-page-btn" id="next-moves-btn" title="Next Moves">▶</button>
+                                </div>
+                            </div>
+                            <ul id="moves-list" class="moves-list"></ul>
+                        </div>
+
+                        <!-- Tab 4: Pokédex Entry + Evolution Timeline -->
+                        <div class="tab-pane" id="tab-dex">
+                            <h3>POKÉDEX ENTRY</h3>
+                            <p id="dex-description" class="dex-text"></p>
+                            
+                            <div class="evo-timeline-section">
+                                <span class="label">EVOLUTION TIMELINE</span>
+                                <div class="evo-timeline" id="evo-timeline"></div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </aside>
+
+        </main>
+
+        <div class="side-border right-border"></div>
+    </div>
+
+    <!-- Footer connected to Header & Side Borders -->
+    <footer class="site-footer">
+        <span>POKÉDEX OS v2.0</span>
+        <span id="active-theme-label">THEME: DEFAULT</span>
+    </footer>
+
+    <!-- Settings Modal -->
+    <div class="settings-modal hidden" id="settings-modal">
+        <div class="settings-box">
+            <div class="settings-header">
+                <h2>⚙ SYSTEM SETTINGS</h2>
+                <button class="close-settings-btn" id="close-settings-btn">✕</button>
+            </div>
+
+            <div class="settings-section">
+                <span class="label">CUSTOM MAIN BACKGROUND</span>
+                <label class="file-upload-btn">
+                    CHOOSE MAIN IMAGE
+                    <input type="file" id="bg-upload" accept="image/*" hidden>
+                </label>
+            </div>
+
+            <div class="settings-section">
+                <span class="label">CUSTOM HEADER / FOOTER / BORDER IMAGE</span>
+                <label class="file-upload-btn">
+                    CHOOSE FRAME IMAGE
+                    <input type="file" id="frame-upload" accept="image/*" hidden>
+                </label>
+            </div>
+
+            <div class="settings-section">
+                <span class="label">POKÉMON TYPE THEME (ALL 18 TYPES)</span>
+                <div class="theme-grid" id="theme-grid"></div>
+            </div>
+        </div>
+    </div>
 
     <canvas id="pixel-reader-canvas" class="hidden"></canvas>
 
