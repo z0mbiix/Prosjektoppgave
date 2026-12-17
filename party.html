@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>POKÉDEX OS — Party Builder</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="party.css">
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="nav-brand">
+            <div class="pokeball-icon"></div>
+            <h1>PARTY BUILDER</h1>
+        </div>
+        <div class="nav-controls">
+            <button id="clear-party-btn" class="danger-btn">CLEAR PARTY</button>
+            <button onclick="window.location.href='index.html'" class="settings-nav-btn">◀ POKÉDEX</button>
+        </div>
+    </header>
+
+    <div class="page-frame">
+        <div class="side-border left-border"></div>
+
+        <main class="main-wrapper">
+            <div class="party-page-layout">
+
+                <!-- LEFT: Search & Filters Browser -->
+                <aside class="browser-sidebar">
+                    <h3>🔍 FIND POKÉMON</h3>
+                    <input type="search" id="filter-search" class="browser-search" placeholder="SEARCH NAME OR #ID..." autocomplete="off">
+
+                    <div class="filter-grid">
+                        <select id="filter-region">
+                            <option value="all">ALL REGIONS</option>
+                            <option value="kanto">KANTO (#1-151)</option>
+                            <option value="johto">JOHTO (#152-251)</option>
+                            <option value="hoenn">HOENN (#252-386)</option>
+                            <option value="sinnoh">SINNOH (#387-493)</option>
+                            <option value="unova">UNOVA (#494-649)</option>
+                            <option value="kalos">KALOS (#650-721)</option>
+                            <option value="alola">ALOLA (#722-809)</option>
+                            <option value="galar">GALAR (#810-898)</option>
+                            <option value="hisui">HISUI (#899-905)</option>
+                            <option value="paldea">PALDEA (#906-1025)</option>
+                        </select>
+
+                        <select id="filter-type">
+                            <option value="all">ALL TYPES</option>
+                        </select>
+
+                        <input type="number" id="filter-min-id" placeholder="MIN #ID" min="1" max="1025">
+                        <input type="number" id="filter-max-id" placeholder="MAX #ID" min="1" max="1025">
+
+                        <select id="filter-sort" style="grid-column: span 2;">
+                            <option value="id-asc">SORT: #ID LOW → HIGH</option>
+                            <option value="id-desc">SORT: #ID HIGH → LOW</option>
+                            <option value="name-asc">SORT: NAME A → Z</option>
+                            <option value="name-desc">SORT: NAME Z → A</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-count" id="filter-count">LOADING POKÉDEX...</div>
+                    <div class="browser-results" id="browser-results"></div>
+                </aside>
+
+                <!-- RIGHT: Party Summary & 6 Slots -->
+                <section class="party-panel">
+                    <div class="party-header">
+                        <div>
+                            <h2>⚔ YOUR PARTY (<span id="party-count">0</span>/6)</h2>
+                            <span class="party-subtitle">4 OR 6 MOVES • HELD ITEMS • LEVEL SCALING • NATURES</span>
+                        </div>
+                    </div>
+
+                    <div class="party-summary">
+                        <div class="summary-card">
+                            <span class="label">TEAM RATING</span>
+                            <span class="summary-val" id="team-rating">0 / 100</span>
+                            <span class="summary-sub" id="team-tier">EMPTY</span>
+                        </div>
+                        <div class="summary-card">
+                            <span class="label">AVG LEVEL / TOTAL PWR</span>
+                            <span class="summary-val" id="team-avg-lvl">LV. 0</span>
+                            <span class="summary-sub" id="team-total-stats">0 STATS</span>
+                        </div>
+                        <div class="summary-card">
+                            <span class="label">TYPE COVERAGE</span>
+                            <div class="coverage-badges" id="team-coverage"></div>
+                        </div>
+                        <div class="summary-card">
+                            <span class="label">KEY WEAKNESSES</span>
+                            <div class="coverage-badges" id="team-weaknesses"></div>
+                        </div>
+                    </div>
+
+                    <div class="party-slots-grid" id="party-slots-grid"></div>
+                </section>
+
+            </div>
+        </main>
+
+        <div class="side-border right-border"></div>
+    </div>
+
+    <footer class="site-footer">
+        <span>POKÉDEX OS v2.0 — PARTY BUILDER</span>
+        <span id="party-sync-status">AUTO-SAVED</span>
+    </footer>
+
+    <div id="move-tooltip" class="move-tooltip hidden"></div>
+
+    <script src="party.js"></script>
+</body>
+</html>

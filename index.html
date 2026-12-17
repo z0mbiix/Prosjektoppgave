@@ -31,6 +31,7 @@
                 <option value="all">ALL REGIONS (1-9)</option>
             </select>
             <button id="settings-btn" class="settings-nav-btn" title="Settings">⚙ SETTINGS</button>
+            <button id="party-btn" class="settings-nav-btn" title="Party Builder">⚔ PARTY (<span id="party-count">0</span>/6)</button>
         </div>
     </header>
 
@@ -66,7 +67,10 @@
                             <button class="toggle-btn active" id="btn-2d">2D</button>
                             <button class="toggle-btn" id="btn-3d">3D</button>
                         </div>
-                        <button class="shiny-btn" id="btn-shiny" title="Toggle Shiny">✨</button>
+                        <div class="screen-right-controls">
+                            <button class="add-party-btn" id="btn-add-party" title="Add to Party">+ PARTY</button>
+                            <button class="shiny-btn" id="btn-shiny" title="Toggle Shiny">✨</button>
+                        </div>
                     </div>
 
                     <!-- LCD Screen -->
@@ -189,6 +193,44 @@
                     </div>
                 </div>
             </aside>
+    <!-- Party Builder -->
+            <section class="party-panel hidden" id="party-panel">
+                <div class="party-header">
+                    <div>
+                        <h2>⚔ POKÉMON PARTY BUILDER</h2>
+                        <span class="party-subtitle">BUILD UP TO 6 • 4 OR 6 MOVES • HELD ITEMS • LEVEL SCALING</span>
+                    </div>
+                    <div class="party-header-actions">
+                        <button id="clear-party-btn" class="danger-btn">CLEAR PARTY</button>
+                        <button id="close-party-btn" class="close-settings-btn" title="Back to Pokédex">✕</button>
+                    </div>
+                </div>
+
+                <!-- Team Strength & Coverage Summary -->
+                <div class="party-summary" id="party-summary">
+                    <div class="summary-card">
+                        <span class="label">TEAM RATING</span>
+                        <span class="summary-val" id="team-rating">0 / 100</span>
+                        <span class="summary-sub" id="team-tier">EMPTY</span>
+                    </div>
+                    <div class="summary-card">
+                        <span class="label">AVG LEVEL / TOTAL PWR</span>
+                        <span class="summary-val" id="team-avg-lvl">LV. 0</span>
+                        <span class="summary-sub" id="team-total-stats">0 STATS</span>
+                    </div>
+                    <div class="summary-card">
+                        <span class="label">TYPE COVERAGE</span>
+                        <div class="coverage-badges" id="team-coverage"></div>
+                    </div>
+                    <div class="summary-card">
+                        <span class="label">KEY WEAKNESSES</span>
+                        <div class="coverage-badges" id="team-weaknesses"></div>
+                    </div>
+                </div>
+
+                <!-- 6 Party Slots -->
+                <div class="party-slots-grid" id="party-slots-grid"></div>
+            </section>
 
         </main>
 

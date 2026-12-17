@@ -907,6 +907,347 @@ document.getElementById('frame-upload').addEventListener('change', (e) => {
     reader.readAsDataURL(file);
 });
 
+// --- PARTY BUILDER ---
+let party = JSON.parse(localStorage.getItem('pokedex_party') || '[]');
+
+// Held Items with real stat/battle boosts
+const heldItems = [
+    { id: 'none', name: 'NONE', effect: 'No held item bonus.' },
+    { id: 'leftovers', name: 'LEFTOVERS', effect: 'Restores 1/16 HP every turn.', statMult: { hp: 1.06 } },
+    { id: 'choice-band', name: 'CHOICE BAND', effect: 'Boosts Attack by 1.5x (locks move).', statMult: { attack: 1.5 } },
+    { id: 'choice-specs', name: 'CHOICE SPECS', effect: 'Boosts Sp. Atk by 1.5x (locks move).', statMult: { 'special-attack': 1.5 } },
+    { id: 'choice-scarf', name: 'CHOICE SCARF', effect: 'Boosts Speed by 1.5x (locks move).', statMult: { speed: 1.5 } },
+    { id: 'life-orb', name: 'LIFE ORB', effect: 'Boosts move power by 1.3x (10% recoil).', statMult: { attack: 1.3, 'special-attack': 1.3 } },
+    { id: 'assault-vest', name: 'ASSAULT VEST', effect: 'Boosts Sp. Def by 1.5x (attack moves only).', statMult: { 'special-defense': 1.5 } },
+    { id: 'eviolite', name: 'EVIOLITE', effect: 'Boosts Def & Sp. Def by 1.5x (unevolved).', statMult: { defense: 1.5, 'special-defense': 1.5 } },
+    { id: 'rocky-helmet', name: 'ROCKY HELMET', effect: 'Damages contact attackers.', statMult: { defense: 1.1 } },
+    { id: 'focus-sash', name: 'FOCUS SASH', effect: 'Survives a 1-hit KO from full HP.' },
+    { id: 'muscle-band', name: 'MUSCLE BAND', effect: 'Physical moves +10% power.', statMult: { attack: 1.1 } },
+    { id: 'wise-glasses', name: 'WISE GLASSES', effect: 'Special moves +10% power.', statMult: { 'special-attack': 1.1 } }
+];
+
+// Common Competitive Natures (+10% / -10%)
+const natures = [
+    { name: 'HARDY (NEUTRAL)', up: null, down: null },
+    { name: 'ADAMANT (+ATK/-SPA)', up: 'attack', down: 'special-attack' },
+    { name: 'JOLLY (+SPE/-SPA)', up: 'speed', down: 'special-attack' },
+    { name: 'MODEST (+SPA/-ATK)', up: 'special-attack', down: 'attack' },
+    { name: 'TIMID (+SPE/-ATK)', up: 'speed', down: 'attack' },
+    { name: 'BOLD (+DEF/-ATK)', up: 'defense', down: 'attack' },
+    { name: 'IMPISH (+DEF/-SPA)', up: 'defense', down: 'special-attack' },
+    { name: 'CALM (+SPD/-ATK)', up: 'special-defense', down: 'attack' },
+    { name: 'CAREFUL (+SPD/-SPA)', up: 'special-defense', down: 'special-attack' }
+];
+
+// Defensive Type Weakness Chart (attacking type -> defending type -> multiplier)
+const typeWeaknesses = {
+    normal: ['fighting'],
+    fire: ['water', 'ground', 'rock'],
+    water: ['electric', 'grass'],
+    electric: ['ground'],
+    grass: ['fire', 'ice', 'poison', 'flying', 'bug'],
+    ice: ['fire', 'fighting', 'rock', 'steel'],
+    fighting: ['flying', 'psychic', 'fairy'],
+    poison: ['ground', 'psychic'],
+    ground: ['water', 'grass', 'ice'],
+    flying: ['electric', 'ice', 'rock'],
+    psychic: ['bug', 'ghost', 'dark'],
+    bug: ['fire', 'flying', 'rock'],
+    rock: ['water', 'grass', 'fighting', 'ground', 'steel'],
+    ghost: ['ghost', 'dark'],
+    dragon: ['ice', 'dragon', 'fairy'],
+    dark: ['fighting', 'bug', 'fairy'],
+    steel: ['fire', 'fighting', 'ground'],
+    fairy: ['poison', 'steel']
+};
+
+function saveParty() {
+    localStorage.setItem('pokedex_party', JSON.stringify(party));
+    document.getElementById('party-count').textContent = party.length;
+}
+
+// Calculate effective stat at a given level with Nature & Held Item
+function calcPartyStat(base, statName, level, natureName, itemId) {
+    const iv = 15;
+    let val = statName === 'hp'
+        ? Math.floor(((2 * base + iv) * level) / 100) + level + 10
+        : Math.floor(((2 * base + iv) * level) / 100) + 5;
+
+    const nature = natures.find(n => n.name === natureName);
+    if (nature) {
+        if (nature.up === statName) val = Math.floor(val * 1.1);
+        if (nature.down === statName) val = Math.floor(val * 0.9);
+    }
+
+    const item = heldItems.find(i => i.id === itemId);
+    if (item && item.statMult && item.statMult[statName]) {
+        val = Math.floor(val * item.statMult[statName]);
+    }
+    return val;
+}
+
+// Add currently viewed Pokémon to the party
+async function addCurrentPokemonToParty() {
+    if (!currentPokemonId) return;
+    if (party.length >= 6) {
+        alert('Your party is already full (6/6)! Remove a Pokémon in the PARTY tab first.');
+        return;
+    }
+
+    const res = await fetch(`https://pokeapi.co/api/v2/pokemon/${currentPokemonId}`);
+    const data = await res.json();
+
+    const availableMoves = data.moves.map(m => toPixelUpper(m.move.name.replace(/-/g, ' ')));
+    const uniqueMoves = [...new Set(availableMoves)].sort();
+
+    const statsObj = {};
+    data.stats.forEach(s => {
+        statsObj[s.stat.name] = s.base_stat;
+    });
+
+    party.push({
+        uid: Date.now() + Math.random(),
+        id: data.id,
+        name: data.name,
+        sprite: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${data.id}.png`,
+        types: data.types.map(t => t.type.name),
+        baseStats: statsObj,
+        availableMoves: uniqueMoves.length ? uniqueMoves : ['STRUGGLE'],
+        level: 50,
+        moveCount: 4, // User can toggle between 4 and 6
+        selectedMoves: uniqueMoves.slice(0, 4),
+        item: 'none',
+        nature: 'HARDY (NEUTRAL)'
+    });
+
+    saveParty();
+    const btn = document.getElementById('btn-add-party');
+    btn.textContent = 'ADDED!';
+    setTimeout(() => { btn.textContent = '+ PARTY'; }, 900);
+
+    if (!document.getElementById('party-panel').classList.contains('hidden')) {
+        renderParty();
+    }
+}
+
+// Render the Party Builder UI + Strength Calculator
+function renderParty() {
+    const grid = document.getElementById('party-slots-grid');
+    saveParty();
+
+    // Calculate Team Summary
+    let totalEffectiveStats = 0;
+    let totalLevels = 0;
+    const coverageSet = new Set();
+    const weaknessCounts = {};
+
+    party.forEach(member => {
+        totalLevels += member.level;
+        member.types.forEach(t => {
+            coverageSet.add(t);
+            (typeWeaknesses[t] || []).forEach(w => {
+                weaknessCounts[w] = (weaknessCounts[w] || 0) + 1;
+            });
+        });
+
+        Object.keys(member.baseStats).forEach(statKey => {
+            totalEffectiveStats += calcPartyStat(
+                member.baseStats[statKey],
+                statKey,
+                member.level,
+                member.nature,
+                member.item
+            );
+        });
+    });
+
+    const avgLevel = party.length ? Math.round(totalLevels / party.length) : 0;
+    const maxExpected = 6 * 1250; // Rough benchmark for a strong Lv.100 team
+    const coverageBonus = Math.min(15, coverageSet.size * 1.8);
+    const rawScore = party.length ? Math.round(Math.min(100, (totalEffectiveStats / maxExpected) * 85 + coverageBonus)) : 0;
+
+    let tier = 'EMPTY';
+    if (party.length) {
+        if (rawScore >= 85) tier = 'S-TIER (CHAMPION)';
+        else if (rawScore >= 68) tier = 'A-TIER (ELITE FOUR)';
+        else if (rawScore >= 50) tier = 'B-TIER (GYM LEADER)';
+        else if (rawScore >= 30) tier = 'C-TIER (ADVENTURER)';
+        else tier = 'D-TIER (ROOKIE)';
+    }
+
+    document.getElementById('team-rating').textContent = `${rawScore} / 100`;
+    document.getElementById('team-tier').textContent = tier;
+    document.getElementById('team-avg-lvl').textContent = `LV. ${avgLevel}`;
+    document.getElementById('team-total-stats').textContent = `${totalEffectiveStats} TOTAL PWR`;
+
+    document.getElementById('team-coverage').innerHTML = coverageSet.size
+        ? [...coverageSet].map(t => `<span class="mini-type-badge" style="background:${typeColors[t] || '#555'}">${toPixelUpper(t)}</span>`).join('')
+        : '<span class="summary-sub">NONE</span>';
+
+    const topWeaknesses = Object.entries(weaknessCounts)
+        .filter(([, count]) => count >= 2)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 6);
+
+    document.getElementById('team-weaknesses').innerHTML = topWeaknesses.length
+        ? topWeaknesses.map(([t, c]) => `<span class="mini-type-badge" style="background:${typeColors[t] || '#555'}">${toPixelUpper(t)} ×${c}</span>`).join('')
+        : '<span class="summary-sub">BALANCED!</span>';
+
+    // Render all 6 slots
+    let slotsHtml = '';
+    for (let i = 0; i < 6; i++) {
+        const m = party[i];
+        if (!m) {
+            slotsHtml += `
+                <div class="party-slot empty-slot">
+                    SLOT ${i + 1} EMPTY<br>
+                    OPEN ANY POKÉMON &amp; CLICK<br>
+                    <strong>+ PARTY</strong>
+                </div>
+            `;
+            continue;
+        }
+
+        const itemObj = heldItems.find(it => it.id === m.item) || heldItems[0];
+        const hp = calcPartyStat(m.baseStats.hp, 'hp', m.level, m.nature, m.item);
+        const atk = calcPartyStat(m.baseStats.attack, 'attack', m.level, m.nature, m.item);
+        const def = calcPartyStat(m.baseStats.defense, 'defense', m.level, m.nature, m.item);
+        const spa = calcPartyStat(m.baseStats['special-attack'], 'special-attack', m.level, m.nature, m.item);
+        const spd = calcPartyStat(m.baseStats['special-defense'], 'special-defense', m.level, m.nature, m.item);
+        const spe = calcPartyStat(m.baseStats.speed, 'speed', m.level, m.nature, m.item);
+
+        // Ensure selectedMoves array matches moveCount (4 or 6)
+        while (m.selectedMoves.length < m.moveCount) m.selectedMoves.push('');
+
+        const moveSelectsHtml = Array.from({ length: m.moveCount }).map((_, idx) => `
+            <select onchange="updatePartyMove(${i}, ${idx}, this.value)">
+                <option value="">-- MOVE ${idx + 1} --</option>
+                ${m.availableMoves.map(mv => `<option value="${mv}" ${m.selectedMoves[idx] === mv ? 'selected' : ''}>${mv}</option>`).join('')}
+            </select>
+        `).join('');
+
+        slotsHtml += `
+            <div class="party-slot">
+                <div class="slot-top">
+                    <div class="slot-identity">
+                        <img src="${m.sprite}" alt="${toPixelUpper(m.name)}">
+                        <div>
+                            <div class="slot-name">#${String(m.id).padStart(3, '0')} ${toPixelUpper(m.name)}</div>
+                            <div class="coverage-badges">
+                                ${m.types.map(t => `<span class="mini-type-badge" style="background:${typeColors[t] || '#555'}">${toPixelUpper(t)}</span>`).join('')}
+                            </div>
+                        </div>
+                    </div>
+                    <button class="slot-remove-btn" onclick="removePartyMember(${i})" title="Remove">✕</button>
+                </div>
+
+                <div class="slot-controls-row">
+                    <div class="slot-field">
+                        <label>LEVEL (1-100)</label>
+                        <input type="number" min="1" max="100" value="${m.level}" onchange="updatePartyField(${i}, 'level', this.value)">
+                    </div>
+                    <div class="slot-field">
+                        <label>HELD ITEM</label>
+                        <select onchange="updatePartyField(${i}, 'item', this.value)">
+                            ${heldItems.map(it => `<option value="${it.id}" ${m.item === it.id ? 'selected' : ''}>${it.name}</option>`).join('')}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="slot-field">
+                    <label>NATURE</label>
+                    <select onchange="updatePartyField(${i}, 'nature', this.value)">
+                        ${natures.map(n => `<option value="${n.name}" ${m.nature === n.name ? 'selected' : ''}>${n.name}</option>`).join('')}
+                    </select>
+                </div>
+
+                <div class="slot-stats-bar">
+                    <span>HP:${hp}</span>
+                    <span>ATK:${atk}</span>
+                    <span>DEF:${def}</span>
+                    <span>SPA:${spa}</span>
+                    <span>SPD:${spd}</span>
+                    <span>SPE:${spe}</span>
+                </div>
+
+                <div class="slot-item-note">ITEM: ${toPixelUpper(itemObj.effect)}</div>
+
+                <div class="slot-moves-header">
+                    <span>MOVES (${m.moveCount})</span>
+                    <button class="move-count-toggle" onclick="toggleMoveCount(${i})">
+                        SWITCH TO ${m.moveCount === 4 ? '6' : '4'} MOVES
+                    </button>
+                </div>
+                <div class="slot-moves-grid">${moveSelectsHtml}</div>
+            </div>
+        `;
+    }
+
+    grid.innerHTML = slotsHtml;
+}
+
+// Party State Updaters
+window.removePartyMember = (index) => {
+    party.splice(index, 1);
+    renderParty();
+};
+
+window.updatePartyField = (index, field, value) => {
+    if (field === 'level') {
+        party[index].level = Math.max(1, Math.min(100, Number(value) || 1));
+    } else {
+        party[index][field] = value;
+    }
+    renderParty();
+};
+
+window.updatePartyMove = (memberIdx, moveIdx, value) => {
+    party[memberIdx].selectedMoves[moveIdx] = value;
+    saveParty();
+};
+
+window.toggleMoveCount = (index) => {
+    party[index].moveCount = party[index].moveCount === 4 ? 6 : 4;
+    party[index].selectedMoves = party[index].selectedMoves.slice(0, party[index].moveCount);
+    renderParty();
+};
+
+// Open / Close Party Builder View
+const partyPanel = document.getElementById('party-panel');
+const gridSectionEl = document.getElementById('grid-section');
+
+function togglePartyView(forceOpen) {
+    const willOpen = forceOpen !== undefined ? forceOpen : partyPanel.classList.contains('hidden');
+    if (willOpen) {
+        gridSectionEl.classList.add('hidden');
+        inspectorEl.classList.add('hidden');
+        mainWrapper.classList.remove('inspector-open');
+        partyPanel.classList.remove('hidden');
+        renderParty();
+    } else {
+        partyPanel.classList.add('hidden');
+        gridSectionEl.classList.remove('hidden');
+        if (currentPokemonId) {
+            mainWrapper.classList.add('inspector-open');
+            inspectorEl.classList.remove('hidden');
+        }
+    }
+}
+
+document.getElementById('party-btn').addEventListener('click', () => {
+    window.location.href = 'party.html';
+});
+document.getElementById('close-party-btn').addEventListener('click', () => togglePartyView(false));
+document.getElementById('clear-party-btn').addEventListener('click', () => {
+    if (confirm('Clear your entire Pokémon party?')) {
+        party = [];
+        renderParty();
+    }
+});
+document.getElementById('btn-add-party').addEventListener('click', addCurrentPokemonToParty);
+
+// Initialize party count badge on load
+saveParty();
 // Initialize
 initThemeButtons();
 loadRegion('kanto');
